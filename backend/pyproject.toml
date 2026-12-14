@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Multi-agent AI system for apartment operations"
 requires-python = ">=3.12"
 dependencies = [
+    "fastmcp>=4.2.9",
     "sqlmodel>=0.0.50",
 ]
 
