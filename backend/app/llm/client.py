@@ -37,12 +37,42 @@ class MockLLM:
 
 
 class LiteLLMClient:
-    """Calls a real model through LiteLLM, which speaks to 100+ providers."""
+    """Calls a real model through LiteLLM, which speaks to 100+ providers.
 
-    def __init__(self, model: str, max_retries: int = 2):
+    Resilience built in:
+      - num_retries: retries temporary errors (503 overloaded, 429 rate limit)
+        with exponential backoff.
+      - fallbacks: if the main model keeps failing, try the backup models in order.
+    """
+
+    def __init__(
+        self,
+        model: str,
+        fallbacks: list[str] | None = None,
+        max_retries: int = 2,
+        num_retries: int = 3,
+    ):
         self.name = model
         self.model = model
-        self.max_retries = max_retries
+        self.fallbacks = fallbacks or []
+        self.max_retries = max_retries  # retries for invalid JSON
+        self.num_retries = num_retries  # retries for API errors
+
+    def _call(self, messages: list[dict], schema: type[BaseModel]) -> str:
+        kwargs = {
+            "model": self.model,
+            "messages": messages,
+            "response_format": schema,  # ask for JSON matching the Pydantic model
+            "num_retries": self.num_retries,
+        }
+        if self.fallbacks:
+            kwargs["fallbacks"] = self.fallbacks
+        # Gemini 3+ models prefer default sampling; older models get temperature=0
+        # so their answers are as repeatable as possible.
+        if not self.model.startswith(("gemini/gemini-3", "gemini/gemini-4")):
+            kwargs["temperature"] = 0
+        response = litellm.completion(**kwargs)
+        return response.choices[0].message.content
 
     def structured(self, system: str, user: str, schema: type[T]) -> T:
         messages = [
@@ -51,13 +81,7 @@ class LiteLLMClient:
         ]
         last_error: Exception | None = None
         for _ in range(self.max_retries + 1):
-            response = litellm.completion(
-                model=self.model,
-                messages=messages,
-                response_format=schema,  # ask for JSON matching the Pydantic model
-                temperature=0,  # as repeatable as possible
-            )
-            content = response.choices[0].message.content
+            content = self._call(messages, schema)
             try:
                 return schema.model_validate_json(content)
             except ValidationError as e:
@@ -74,4 +98,8 @@ def get_llm() -> LLM:
     provider = os.getenv("LLM_PROVIDER", "mock")
     if provider == "mock":
         return MockLLM()
-    return LiteLLMClient(model=os.getenv("LLM_MODEL", "gemini/gemini-2.5-flash"))
+    fallbacks = [m.strip() for m in os.getenv("LLM_FALLBACK_MODELS", "").split(",") if m.strip()]
+    return LiteLLMClient(
+        model=os.getenv("LLM_MODEL", "gemini/gemini-2.5-flash"),
+        fallbacks=fallbacks,
+    )
