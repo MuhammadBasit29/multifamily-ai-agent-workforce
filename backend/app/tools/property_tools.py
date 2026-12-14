@@ -175,6 +175,19 @@ def book_tour(unit_id: str, prospect_name: str, start_iso: str) -> dict:
         s.refresh(tour)
         return {"tour_id": tour.id, "unit_id": unit_id, "start": start.isoformat()}
 
+
+def search_policies(query: str) -> list[dict]:
+    """Search Maple Court's policy documents (pets, fees, parking, amenities, leasing).
+
+    Returns the most relevant sections with a citation. Answer questions ONLY from
+    these results. An empty list means the policies don't cover the question.
+    """
+    from app.rag.retriever import get_retriever  # imported here to keep startup fast
+
+    return [
+        {"citation": chunk.citation, "text": chunk.text, "score": round(score, 2)}
+        for chunk, score in get_retriever().search(query)
+    ]
     # Two guardrails are already built in here. You can't double-book a technician slot, and you can't book a tour of an occupied unit.
     # The rules are enforced in code, not in the prompt. Never trust an LLM to follow business rules just because you asked it to; enforce
     #  them in the tools.

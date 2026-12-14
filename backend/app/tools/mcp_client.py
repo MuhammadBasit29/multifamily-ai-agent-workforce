@@ -1,6 +1,5 @@
 """How agents call tools: through the MCP server, like any external agent would."""
 
-import json
 from typing import Any
 
 from fastmcp import Client
@@ -15,4 +14,6 @@ async def call_tool(name: str, arguments: dict[str, Any]) -> Any:
     """
     async with Client(mcp) as client:
         result = await client.call_tool(name, arguments)
-    return json.loads(result.content[0].text)
+    # .data is the tool's return value, already converted back to Python objects.
+    # (Reading result.content[0].text would crash on empty results like [].)
+    return result.data
