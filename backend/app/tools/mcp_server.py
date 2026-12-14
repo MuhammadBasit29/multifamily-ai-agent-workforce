@@ -21,6 +21,8 @@ for fn in [
     t.list_work_orders,
     t.book_tour,
     t.search_policies,
+    t.start_unit_turn,
+    t.mark_unit_ready,
 ]:
     mcp.tool(fn)
 

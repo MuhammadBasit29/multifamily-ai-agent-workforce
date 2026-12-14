@@ -188,6 +188,38 @@ def search_policies(query: str) -> list[dict]:
         {"citation": chunk.citation, "text": chunk.text, "score": round(score, 2)}
         for chunk, score in get_retriever().search(query)
     ]
+
+
+def start_unit_turn(unit_id: str) -> dict:
+    """Mark a unit as turning (being cleaned and repaired) after a resident moves out."""
+    with get_session() as s:
+        unit = s.get(Unit, unit_id)
+        if unit is None:
+            raise ToolError(f"Unit {unit_id} does not exist.")
+        if unit.status == UnitStatus.VACANT_READY:
+            raise ToolError(f"Unit {unit_id} is already ready for tours; no turn needed.")
+        unit.status = UnitStatus.VACANT_TURNING
+        s.add(unit)
+        s.commit()
+        return {"unit_id": unit_id, "status": unit.status.value}
+
+
+def mark_unit_ready(unit_id: str, available_from: str) -> dict:
+    """Mark a turning unit as ready for tours. available_from example: 2026-12-17"""
+    with get_session() as s:
+        unit = s.get(Unit, unit_id)
+        if unit is None:
+            raise ToolError(f"Unit {unit_id} does not exist.")
+        if unit.status != UnitStatus.VACANT_TURNING:
+            raise ToolError(
+                f"Unit {unit_id} is '{unit.status.value}', not turning. "
+                "Only turning units can be marked ready."
+            )
+        unit.status = UnitStatus.VACANT_READY
+        unit.available_from = available_from
+        s.add(unit)
+        s.commit()
+        return {"unit_id": unit_id, "status": unit.status.value, "available_from": available_from}
     # Two guardrails are already built in here. You can't double-book a technician slot, and you can't book a tour of an occupied unit.
     # The rules are enforced in code, not in the prompt. Never trust an LLM to follow business rules just because you asked it to; enforce
     #  them in the tools.
