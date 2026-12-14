@@ -27,7 +27,9 @@ from app.data.models import (
     WorkOrder,
     WorkOrderStatus,
 )
+from app.data.seed import DEMO_TODAY
 
+TOUR_OPEN_HOUR, TOUR_CLOSE_HOUR = 9, 18  # tours run 9 AM to 6 PM (UTC)
 CATEGORY_TO_SKILL = {
     "plumbing": "plumbing",
     "electrical": "electrical",
@@ -161,6 +163,16 @@ def book_tour(unit_id: str, prospect_name: str, start_iso: str) -> dict:
         ) from None
     if start.tzinfo is None:
         raise ToolError("start_iso must include a timezone, e.g. +00:00 for UTC.")
+    # Business rules from leasing.md, enforced in code (not just written in a document).
+    if start.date() < DEMO_TODAY:
+        raise ToolError(f"Tours can't be booked in the past. Today is {DEMO_TODAY}.")
+    if start.weekday() == 6:
+        raise ToolError(
+            "The leasing office is closed on Sundays. "
+            "Tours are Monday to Saturday, 9 AM to 6 PM (UTC)."
+        )
+    if not (TOUR_OPEN_HOUR <= start.hour < TOUR_CLOSE_HOUR):
+        raise ToolError("Tours run from 9 AM to 6 PM (UTC). Please pick a time in that window.")
 
     with get_session() as s:
         unit = s.get(Unit, unit_id)

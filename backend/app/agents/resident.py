@@ -16,6 +16,7 @@ from typing import Annotated, Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from app.agents.events import AgentEvent
+from app.guardrails.pii import redact_pii
 from app.llm.client import LLM, get_llm
 from app.llm.schemas import MaintenanceTriage
 from app.tools.mcp_client import call_tool
@@ -173,5 +174,12 @@ def build_resident_graph(llm: LLM | None = None):
 
 
 async def run_resident_agent(unit_id: str, message: str, llm: LLM | None = None) -> dict:
+    # Guardrail: remove SSNs/card numbers before the LLM, logs or work orders see them.
+    clean_message, found = redact_pii(message)
+    events = []
+    if found:
+        events.append(
+            AgentEvent(type="guardrail", agent=AGENT, name="pii_redacted", detail={"types": found})
+        )
     graph = build_resident_graph(llm)
-    return await graph.ainvoke({"unit_id": unit_id, "message": message, "events": []})
+    return await graph.ainvoke({"unit_id": unit_id, "message": clean_message, "events": events})
