@@ -8,13 +8,11 @@ import os
 from typing import Protocol, TypeVar
 
 import litellm
-from dotenv import load_dotenv
 from pydantic import BaseModel, ValidationError
 
-from app.llm.mock import mock_triage
-from app.llm.schemas import MaintenanceTriage
-
-load_dotenv()  # reads backend/.env if it exists
+import app.config  # noqa: F401  (loads .env and settings first)
+from app.llm.mock import mock_scope_check, mock_triage
+from app.llm.schemas import MaintenanceTriage, ScopeCheck
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -33,6 +31,8 @@ class MockLLM:
     def structured(self, system: str, user: str, schema: type[T]) -> T:
         if schema is MaintenanceTriage:
             return mock_triage(user)  # type: ignore[return-value]
+        if schema is ScopeCheck:
+            return mock_scope_check(user)  # type: ignore[return-value]
         raise NotImplementedError(f"MockLLM has no rule for {schema.__name__}")
 
 
@@ -100,6 +100,6 @@ def get_llm() -> LLM:
         return MockLLM()
     fallbacks = [m.strip() for m in os.getenv("LLM_FALLBACK_MODELS", "").split(",") if m.strip()]
     return LiteLLMClient(
-        model=os.getenv("LLM_MODEL", "gemini/gemini-2.5-flash"),
+        model=os.getenv("LLM_MODEL", "gemini/gemini-3.5-flash-lite"),
         fallbacks=fallbacks,
     )

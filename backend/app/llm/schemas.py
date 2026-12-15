@@ -22,3 +22,13 @@ class MaintenanceTriage(BaseModel):
         default=None, description="One short question to ask if needs_more_info is true."
     )
     reasoning: str = Field(description="One sentence explaining the classification.")
+
+
+class ScopeCheck(BaseModel):
+    """Is a message something the leasing assistant should handle?"""
+
+    on_topic: bool = Field(
+        description="True if the message is about renting at the community: units, tours, "
+        "policies, fees, amenities, applications, or greetings and small talk around that."
+    )
+    reason: str = Field(description="One short sentence.")

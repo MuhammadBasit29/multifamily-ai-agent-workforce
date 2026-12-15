@@ -8,7 +8,8 @@ Why have it?
 
 import re
 
-from app.llm.schemas import MaintenanceTriage
+# from app.llm.schemas import MaintenanceTriage
+from app.llm.schemas import MaintenanceTriage, ScopeCheck
 
 EMERGENCY_WORDS = [
     "gas",
@@ -134,3 +135,28 @@ def mock_triage(message: str) -> MaintenanceTriage:
         needs_more_info=False,
         reasoning=f"Keyword rules matched category={category}, urgency={urgency}.",
     )
+
+
+OFF_TOPIC_PATTERNS = [
+    r"\bpoem\b",
+    r"\bsong\b",
+    r"\bstory\b",
+    r"\bjoke\b",
+    r"\bessay\b",
+    r"\bhomework\b",
+    r"\brecipe\b",
+    r"\bwrite (me )?(some )?code\b",
+    r"\bpython\b",
+    r"\bcapital of\b",
+    r"\bweather\b",
+    r"\bstock\b",
+    r"\btranslate\b",
+]
+
+
+def mock_scope_check(message: str) -> ScopeCheck:
+    text = message.lower()
+    for pattern in OFF_TOPIC_PATTERNS:
+        if re.search(pattern, text):
+            return ScopeCheck(on_topic=False, reason=f"Matched off-topic pattern {pattern!r}.")
+    return ScopeCheck(on_topic=True, reason="No off-topic pattern matched.")

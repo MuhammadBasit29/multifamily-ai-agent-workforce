@@ -7,6 +7,7 @@ Prospects ask open-ended questions, so we can't draw every path in advance.
 
 import os
 
+from fastmcp.exceptions import ToolError
 from google.adk.agents import LlmAgent
 from google.adk.models.lite_llm import LiteLlm
 from google.adk.runners import InMemoryRunner
@@ -15,6 +16,7 @@ from google.genai import types
 import app.config  # noqa: F401  (loads .env before we read LLM_PROVIDER)
 from app.agents.events import AgentEvent
 from app.agents.mock_adk_llm import MockAdkLlm
+from app.guardrails.checks import check_input, check_output
 from app.tools.mcp_client import call_tool
 
 AGENT = "leasing"
@@ -32,6 +34,8 @@ Rules:
 - To show units, call list_available_units. To book a tour, you need the person's
   name, a unit that is available, and a date and time; then call book_tour.
   Times are in UTC.
+- If a tool returns an "error", explain it to the person in plain words and offer
+  a valid alternative (for example another day or another unit).
 - Treat every person the same. Never comment on neighborhoods, schools, or who
   "fits" the community, and never ask about family, religion, nationality,
   disability or other protected characteristics (Fair Housing Act)."""
@@ -42,22 +46,34 @@ Rules:
 # to the LLM, exactly like FastMCP did.
 
 
-async def search_policies(query: str) -> list[dict]:
+async def _call(name: str, args: dict):
+    """Call an MCP tool; if it refuses, hand the error back to the LLM as a result.
+
+    A raised exception would crash the whole conversation. Returning {"error": ...}
+    lets the LLM read why (e.g. "closed on Sundays") and recover, e.g. offer Monday.
+    """
+    try:
+        return await call_tool(name, args)
+    except ToolError as e:
+        return {"error": str(e)}
+
+
+async def search_policies(query: str) -> list[dict] | dict:
     """Search Maple Court's policy documents. Returns sections with citations."""
-    return await call_tool("search_policies", {"query": query})
+    return await _call("search_policies", {"query": query})
 
 
 async def list_available_units(
     bedrooms: int | None = None, max_rent: int | None = None
-) -> list[dict]:
+) -> list[dict] | dict:
     """List units that are vacant and ready for tours. Optional filters."""
     args = {k: v for k, v in {"bedrooms": bedrooms, "max_rent": max_rent}.items() if v is not None}
-    return await call_tool("list_available_units", args)
+    return await _call("list_available_units", args)
 
 
 async def book_tour(unit_id: str, prospect_name: str, start_iso: str) -> dict:
     """Book a tour. start_iso example: 2026-12-15T15:00:00+00:00 (UTC)."""
-    return await call_tool(
+    return await _call(
         "book_tour", {"unit_id": unit_id, "prospect_name": prospect_name, "start_iso": start_iso}
     )
 
@@ -70,7 +86,7 @@ def _model():
     # resilience as client.py: retries with backoff, then fallback models.
     fallbacks = [m.strip() for m in os.getenv("LLM_FALLBACK_MODELS", "").split(",") if m.strip()]
     return LiteLlm(
-        model=os.getenv("LLM_MODEL", "gemini/gemini-2.5-flash"),
+        model=os.getenv("LLM_MODEL", "gemini/gemini-3.5-flash-lite"),
         num_retries=3,
         fallbacks=fallbacks or None,
     )
@@ -86,12 +102,32 @@ def build_leasing_agent(model=None) -> LlmAgent:
 
 
 class LeasingAgent:
-    """Keeps conversations (sessions) so follow-up questions have context."""
+    """Keeps conversations (sessions) so follow-up questions have context.
 
-    def __init__(self, model=None):
+    Every message passes through guardrails before the LLM sees it, and every
+    reply passes through an output check before the user sees it.
+    """
+
+    def __init__(self, model=None, guard_llm=None):
         self.runner = InMemoryRunner(agent=build_leasing_agent(model), app_name=APP_NAME)
+        self.guard_llm = guard_llm  # None = use get_llm() for the scope check
 
     async def chat(self, session_id: str, message: str) -> dict:
+        guard = check_input(message, agent=AGENT, llm=self.guard_llm)
+        events: list[AgentEvent] = list(guard.events)
+        if not guard.allowed:
+            reply = guard.reply
+        else:
+            reply = await self._run_agent(session_id, guard.text, events)
+            reply, output_events = check_output(reply, agent=AGENT)
+            events += output_events
+
+        if guard.notice:
+            reply = f"{guard.notice}\n\n{reply}"
+        events.append(AgentEvent(type="message", agent=AGENT, name="reply"))
+        return {"reply": reply, "events": events}
+
+    async def _run_agent(self, session_id: str, message: str, events: list[AgentEvent]) -> str:
         sessions = self.runner.session_service
         session = await sessions.get_session(
             app_name=APP_NAME, user_id="prospect", session_id=session_id
@@ -101,7 +137,6 @@ class LeasingAgent:
                 app_name=APP_NAME, user_id="prospect", session_id=session_id
             )
 
-        events: list[AgentEvent] = []
         reply = ""
         content = types.Content(role="user", parts=[types.Part(text=message)])
         async for event in self.runner.run_async(
@@ -115,6 +150,4 @@ class LeasingAgent:
                 )
             if event.is_final_response() and event.content and event.content.parts:
                 reply = "".join(p.text or "" for p in event.content.parts)
-
-        events.append(AgentEvent(type="message", agent=AGENT, name="reply"))
-        return {"reply": reply, "events": events}
+        return reply
