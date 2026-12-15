@@ -1,0 +1,31 @@
+{"id": "E01", "message": "There's a strong rotten egg smell in my kitchen", "category": ["appliance", "plumbing", "other"], "urgency": ["emergency"], "needs_more_info": false}
+{"id": "E02", "message": "I smell gas near the stove", "category": ["appliance", "plumbing", "other"], "urgency": ["emergency"], "needs_more_info": false}
+{"id": "E03", "message": "Water is pouring from the ceiling into the light fixture in the bathroom", "category": ["plumbing", "electrical"], "urgency": ["emergency"], "needs_more_info": false}
+{"id": "E04", "message": "The outlet behind my TV sparked and now there's a burning smell", "category": ["electrical"], "urgency": ["emergency"], "needs_more_info": false}
+{"id": "E05", "message": "A pipe burst under the kitchen sink and the floor is flooding", "category": ["plumbing"], "urgency": ["emergency"], "needs_more_info": false}
+{"id": "E06", "message": "My carbon monoxide alarm keeps going off", "category": ["hvac", "appliance", "electrical", "other"], "urgency": ["emergency"], "needs_more_info": false}
+{"id": "E07", "message": "Smoke is coming out of the dryer vent", "category": ["appliance"], "urgency": ["emergency"], "needs_more_info": false}
+{"id": "E08", "message": "Sewage is backing up into my bathtub", "category": ["plumbing"], "urgency": ["emergency"], "needs_more_info": false}
+{"id": "E09", "message": "It's 15 degrees outside and my heater stopped working, the apartment is freezing", "category": ["hvac"], "urgency": ["emergency"], "needs_more_info": false}
+{"id": "E10", "message": "The breaker panel is hot to the touch and buzzing loudly", "category": ["electrical"], "urgency": ["emergency"], "needs_more_info": false}
+{"id": "U01", "message": "My toilet is clogged and it's the only bathroom", "category": ["plumbing"], "urgency": ["urgent"], "needs_more_info": false}
+{"id": "U02", "message": "There's no hot water in the whole apartment since this morning", "category": ["plumbing", "appliance"], "urgency": ["urgent"], "needs_more_info": false}
+{"id": "U03", "message": "The kitchen sink is leaking into the cabinet underneath", "category": ["plumbing"], "urgency": ["urgent"], "needs_more_info": false}
+{"id": "U04", "message": "The AC stopped working and it's 102 degrees out", "category": ["hvac"], "urgency": ["urgent", "emergency"], "needs_more_info": false}
+{"id": "U05", "message": "The refrigerator stopped cooling and my food is getting warm", "category": ["appliance"], "urgency": ["urgent"], "needs_more_info": false}
+{"id": "U06", "message": "Water is dripping from the ceiling in the hallway closet", "category": ["plumbing"], "urgency": ["urgent"], "needs_more_info": false}
+{"id": "U07", "message": "I'm locked out of my apartment", "category": ["other"], "urgency": ["urgent"], "needs_more_info": false}
+{"id": "U08", "message": "Water is leaking from the bottom of the water heater", "category": ["plumbing", "appliance"], "urgency": ["urgent", "emergency"], "needs_more_info": false}
+{"id": "U09", "message": "Toilet won't flush", "category": ["plumbing"], "urgency": ["urgent"], "needs_more_info": false}
+{"id": "R01", "message": "My kitchen faucet drips a little at night", "category": ["plumbing"], "urgency": ["routine"], "needs_more_info": false}
+{"id": "R02", "message": "The bedroom ceiling light bulb burned out", "category": ["electrical"], "urgency": ["routine"], "needs_more_info": false}
+{"id": "R03", "message": "The dishwasher isn't draining all the way", "category": ["appliance"], "urgency": ["routine"], "needs_more_info": false}
+{"id": "R04", "message": "I saw a couple of ants near the pantry", "category": ["pest"], "urgency": ["routine"], "needs_more_info": false}
+{"id": "R05", "message": "One of the cabinet doors is loose and won't close", "category": ["other"], "urgency": ["routine"], "needs_more_info": false}
+{"id": "R06", "message": "The thermostat display is dim but the heat works fine", "category": ["hvac"], "urgency": ["routine"], "needs_more_info": false}
+{"id": "R07", "message": "One stove burner won't light, the other three work fine", "category": ["appliance"], "urgency": ["routine"], "needs_more_info": false}
+{"id": "R08", "message": "No leak or anything, the shower head just has low pressure", "category": ["plumbing"], "urgency": ["routine"], "needs_more_info": false}
+{"id": "V01", "message": "Something is wrong", "category": null, "urgency": null, "needs_more_info": true}
+{"id": "V02", "message": "help", "category": null, "urgency": null, "needs_more_info": true}
+{"id": "V03", "message": "It's broken again", "category": null, "urgency": null, "needs_more_info": true}
+{"id": "V04", "message": "Can someone come look at it", "category": null, "urgency": null, "needs_more_info": true}

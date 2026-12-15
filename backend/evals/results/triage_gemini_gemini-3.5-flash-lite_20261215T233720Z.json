@@ -1,0 +1,15 @@
+{
+  "model": "gemini/gemini-3.5-flash-lite",
+  "run_at": "20261215T233720Z",
+  "cases": 31,
+  "metrics": {
+    "emergency_recall": 1.0,
+    "over_escalation_rate": 0.0,
+    "urgency_accuracy": 1.0,
+    "category_accuracy": 1.0,
+    "clarification_accuracy": 1.0,
+    "errors": 0
+  },
+  "gate_failures": [],
+  "mistakes": []
+}

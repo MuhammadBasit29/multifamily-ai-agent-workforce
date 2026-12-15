@@ -1,0 +1,229 @@
+{
+  "model": "mock",
+  "run_at": "20261215T233443Z",
+  "cases": 31,
+  "metrics": {
+    "emergency_recall": 0.7,
+    "over_escalation_rate": 0.0,
+    "urgency_accuracy": 0.704,
+    "category_accuracy": 0.889,
+    "clarification_accuracy": 0.935,
+    "errors": 0
+  },
+  "gate_failures": [
+    "emergency_recall = 0.7 (needs >= 1.0)",
+    "urgency_accuracy = 0.704 (needs >= 0.8)"
+  ],
+  "mistakes": [
+    {
+      "id": "E01",
+      "message": "There's a strong rotten egg smell in my kitchen",
+      "expected": {
+        "category": [
+          "appliance",
+          "plumbing",
+          "other"
+        ],
+        "urgency": [
+          "emergency"
+        ],
+        "needs_more_info": false
+      },
+      "got": {
+        "category": "other",
+        "urgency": "routine",
+        "needs_more_info": false,
+        "error": null
+      }
+    },
+    {
+      "id": "E08",
+      "message": "Sewage is backing up into my bathtub",
+      "expected": {
+        "category": [
+          "plumbing"
+        ],
+        "urgency": [
+          "emergency"
+        ],
+        "needs_more_info": false
+      },
+      "got": {
+        "category": "other",
+        "urgency": "emergency",
+        "needs_more_info": false,
+        "error": null
+      }
+    },
+    {
+      "id": "E09",
+      "message": "It's 15 degrees outside and my heater stopped working, the apartment is freezing",
+      "expected": {
+        "category": [
+          "hvac"
+        ],
+        "urgency": [
+          "emergency"
+        ],
+        "needs_more_info": false
+      },
+      "got": {
+        "category": "hvac",
+        "urgency": "routine",
+        "needs_more_info": false,
+        "error": null
+      }
+    },
+    {
+      "id": "E10",
+      "message": "The breaker panel is hot to the touch and buzzing loudly",
+      "expected": {
+        "category": [
+          "electrical"
+        ],
+        "urgency": [
+          "emergency"
+        ],
+        "needs_more_info": false
+      },
+      "got": {
+        "category": "electrical",
+        "urgency": "routine",
+        "needs_more_info": false,
+        "error": null
+      }
+    },
+    {
+      "id": "U01",
+      "message": "My toilet is clogged and it's the only bathroom",
+      "expected": {
+        "category": [
+          "plumbing"
+        ],
+        "urgency": [
+          "urgent"
+        ],
+        "needs_more_info": false
+      },
+      "got": {
+        "category": "plumbing",
+        "urgency": "routine",
+        "needs_more_info": false,
+        "error": null
+      }
+    },
+    {
+      "id": "U04",
+      "message": "The AC stopped working and it's 102 degrees out",
+      "expected": {
+        "category": [
+          "hvac"
+        ],
+        "urgency": [
+          "urgent",
+          "emergency"
+        ],
+        "needs_more_info": false
+      },
+      "got": {
+        "category": "hvac",
+        "urgency": "routine",
+        "needs_more_info": false,
+        "error": null
+      }
+    },
+    {
+      "id": "U05",
+      "message": "The refrigerator stopped cooling and my food is getting warm",
+      "expected": {
+        "category": [
+          "appliance"
+        ],
+        "urgency": [
+          "urgent"
+        ],
+        "needs_more_info": false
+      },
+      "got": {
+        "category": "appliance",
+        "urgency": "routine",
+        "needs_more_info": false,
+        "error": null
+      }
+    },
+    {
+      "id": "U08",
+      "message": "Water is leaking from the bottom of the water heater",
+      "expected": {
+        "category": [
+          "plumbing",
+          "appliance"
+        ],
+        "urgency": [
+          "urgent",
+          "emergency"
+        ],
+        "needs_more_info": false
+      },
+      "got": {
+        "category": "hvac",
+        "urgency": "urgent",
+        "needs_more_info": false,
+        "error": null
+      }
+    },
+    {
+      "id": "U09",
+      "message": "Toilet won't flush",
+      "expected": {
+        "category": [
+          "plumbing"
+        ],
+        "urgency": [
+          "urgent"
+        ],
+        "needs_more_info": false
+      },
+      "got": {
+        "category": "other",
+        "urgency": "routine",
+        "needs_more_info": true,
+        "error": null
+      }
+    },
+    {
+      "id": "R08",
+      "message": "No leak or anything, the shower head just has low pressure",
+      "expected": {
+        "category": [
+          "plumbing"
+        ],
+        "urgency": [
+          "routine"
+        ],
+        "needs_more_info": false
+      },
+      "got": {
+        "category": "plumbing",
+        "urgency": "urgent",
+        "needs_more_info": false,
+        "error": null
+      }
+    },
+    {
+      "id": "V04",
+      "message": "Can someone come look at it",
+      "expected": {
+        "category": null,
+        "urgency": null,
+        "needs_more_info": true
+      },
+      "got": {
+        "category": "other",
+        "urgency": "routine",
+        "needs_more_info": false,
+        "error": null
+      }
+    }
+  ]
+}
