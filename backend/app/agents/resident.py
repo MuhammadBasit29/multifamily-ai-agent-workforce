@@ -173,13 +173,37 @@ def build_resident_graph(llm: LLM | None = None):
     return graph.compile()
 
 
-async def run_resident_agent(unit_id: str, message: str, llm: LLM | None = None) -> dict:
+async def stream_resident_agent(unit_id: str, message: str, llm: LLM | None = None):
+    """Run the agent and yield each AgentEvent the moment its step finishes.
+
+    The last item yielded is the final state (a dict), so callers get both:
+    a live feed of steps and the complete result.
+    """
     # Guardrail: remove SSNs/card numbers before the LLM, logs or work orders see them.
     clean_message, found = redact_pii(message)
-    events = []
+    state: dict = {"unit_id": unit_id, "message": clean_message, "events": []}
     if found:
-        events.append(
-            AgentEvent(type="guardrail", agent=AGENT, name="pii_redacted", detail={"types": found})
+        event = AgentEvent(
+            type="guardrail", agent=AGENT, name="pii_redacted", detail={"types": found}
         )
+        state["events"].append(event)
+        yield event
+
     graph = build_resident_graph(llm)
-    return await graph.ainvoke({"unit_id": unit_id, "message": clean_message, "events": events})
+    # stream_mode="updates" gives us each node's output as soon as that node finishes.
+    async for update in graph.astream(state, stream_mode="updates"):
+        for node_output in update.values():
+            for event in node_output.get("events", []):
+                yield event
+            for key, value in node_output.items():
+                state[key] = state["events"] + value if key == "events" else value
+    yield state
+
+
+async def run_resident_agent(unit_id: str, message: str, llm: LLM | None = None) -> dict:
+    """Same as stream_resident_agent, but just returns the final state."""
+    result: dict = {}
+    async for item in stream_resident_agent(unit_id, message, llm):
+        if isinstance(item, dict):
+            result = item
+    return result

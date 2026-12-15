@@ -144,6 +144,22 @@ def build_facilities_graph(leasing_model=None):
     return graph.compile()
 
 
-async def run_facilities_agent(unit_id: str, leasing_model=None) -> dict:
+async def stream_facilities_agent(unit_id: str, leasing_model=None):
+    """Yield each AgentEvent as its step finishes; the last item is the final state."""
+    state: dict = {"unit_id": unit_id, "events": []}
     graph = build_facilities_graph(leasing_model)
-    return await graph.ainvoke({"unit_id": unit_id, "events": []})
+    async for update in graph.astream(state, stream_mode="updates"):
+        for node_output in update.values():
+            for event in node_output.get("events", []):
+                yield event
+            for key, value in node_output.items():
+                state[key] = state["events"] + value if key == "events" else value
+    yield state
+
+
+async def run_facilities_agent(unit_id: str, leasing_model=None) -> dict:
+    result: dict = {}
+    async for item in stream_facilities_agent(unit_id, leasing_model):
+        if isinstance(item, dict):
+            result = item
+    return result

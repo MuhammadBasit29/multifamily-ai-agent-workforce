@@ -36,6 +36,7 @@ Rules:
   Times are in UTC.
 - If a tool returns an "error", explain it to the person in plain words and offer
   a valid alternative (for example another day or another unit).
+- If the message contains [REDACTED ...], ignore it; the person has already been warned.
 - Treat every person the same. Never comment on neighborhoods, schools, or who
   "fits" the community, and never ask about family, religion, nationality,
   disability or other protected characteristics (Fair Housing Act)."""
@@ -112,22 +113,43 @@ class LeasingAgent:
         self.runner = InMemoryRunner(agent=build_leasing_agent(model), app_name=APP_NAME)
         self.guard_llm = guard_llm  # None = use get_llm() for the scope check
 
-    async def chat(self, session_id: str, message: str) -> dict:
+    async def chat_stream(self, session_id: str, message: str):
+        """Yield AgentEvents live as the agent works; the last item is {"reply": ...}."""
         guard = check_input(message, agent=AGENT, llm=self.guard_llm)
-        events: list[AgentEvent] = list(guard.events)
+        for event in guard.events:
+            yield event
+
         if not guard.allowed:
             reply = guard.reply
         else:
-            reply = await self._run_agent(session_id, guard.text, events)
+            reply = ""
+            async for item in self._run_agent(session_id, guard.text):
+                if isinstance(item, AgentEvent):
+                    yield item
+                else:
+                    reply = item
             reply, output_events = check_output(reply, agent=AGENT)
-            events += output_events
+            for event in output_events:
+                yield event
 
         if guard.notice:
             reply = f"{guard.notice}\n\n{reply}"
-        events.append(AgentEvent(type="message", agent=AGENT, name="reply"))
+        yield AgentEvent(type="message", agent=AGENT, name="reply")
+        yield {"reply": reply}
+
+    async def chat(self, session_id: str, message: str) -> dict:
+        """Same as chat_stream, but collects everything and returns it at the end."""
+        events: list[AgentEvent] = []
+        reply = ""
+        async for item in self.chat_stream(session_id, message):
+            if isinstance(item, AgentEvent):
+                events.append(item)
+            else:
+                reply = item["reply"]
         return {"reply": reply, "events": events}
 
-    async def _run_agent(self, session_id: str, message: str, events: list[AgentEvent]) -> str:
+    async def _run_agent(self, session_id: str, message: str):
+        """Yield tool-call events as ADK produces them; the last item is the reply text."""
         sessions = self.runner.session_service
         session = await sessions.get_session(
             app_name=APP_NAME, user_id="prospect", session_id=session_id
@@ -143,11 +165,9 @@ class LeasingAgent:
             user_id="prospect", session_id=session_id, new_message=content
         ):
             for call in event.get_function_calls():
-                events.append(
-                    AgentEvent(
-                        type="tool_call", agent=AGENT, name=call.name, detail=dict(call.args or {})
-                    )
+                yield AgentEvent(
+                    type="tool_call", agent=AGENT, name=call.name, detail=dict(call.args or {})
                 )
             if event.is_final_response() and event.content and event.content.parts:
                 reply = "".join(p.text or "" for p in event.content.parts)
-        return reply
+        yield reply
