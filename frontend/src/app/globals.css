@@ -1,0 +1,44 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource/source-sans-3/400.css";
+@import "@fontsource/source-sans-3/600.css";
+
+/* Design tokens. The palette is Maple Court at dusk: a navy building,
+   warm lit windows, and one color per agent. */
+@theme {
+  --color-ink: #15213b;        /* building, headings */
+  --color-ink-soft: #46546f;   /* body text */
+  --color-paper: #f4f6f9;      /* page */
+  --color-line: #d8dee8;       /* borders */
+  --color-window: #f6e3a1;     /* an occupied, lit window */
+  --color-leasing: #3b6fd9;    /* Leasing agent, tour-ready units */
+  --color-resident: #d4832a;   /* Resident agent, units on notice */
+  --color-facilities: #3f8a5c; /* Facilities agent, units turning */
+  --color-guard: #b4372e;      /* guardrails */
+
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* The one orchestrated moment: windows light up floor by floor on load. */
+@keyframes window-on {
+  from { opacity: 0.15; }
+  to { opacity: 1; }
+}
+.window-light {
+  animation: window-on 500ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .window-light { animation: none; }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-leasing);
+  outline-offset: 2px;
+}
