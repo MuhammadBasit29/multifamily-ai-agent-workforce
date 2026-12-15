@@ -38,3 +38,10 @@ async def test_unknown_topic_does_not_guess(agent):
     result = await agent.chat("s3", "Do you have a rooftop bar?")
     assert "couldn't find" in result["reply"]
     assert "[Source" not in result["reply"]
+
+
+async def test_tool_refusal_is_returned_to_the_llm_not_raised():
+    from app.agents.leasing import book_tour
+
+    result = await book_tour("203", "Sam", "2026-12-20T14:00:00+00:00")  # a Sunday
+    assert "closed on Sundays" in result["error"]
