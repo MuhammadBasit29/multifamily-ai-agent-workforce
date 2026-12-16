@@ -14,11 +14,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlmodel import select
-from fastapi.responses import RedirectResponse  # put this with the other imports at the top
-
+from fastapi.responses import RedirectResponse, StreamingResponse
 
 import app.config
 from app.a2a.link import build_leasing_a2a_app
