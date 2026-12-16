@@ -64,7 +64,7 @@ export function ActivityPanel({ events, busy }: { events: AgentEvent[]; busy: bo
                 <span className="font-semibold capitalize">{event.agent}</span>
                 <span className="text-paper/60"> {STEP_LABEL[event.type] ?? event.type}</span>
               </p>
-              <p className="text-sm text-window">{event.name}</p>
+              <p data-testid="activity-event-name" className="text-sm text-window">{event.name}</p>
               {summarize(event) && (
                 <p className="truncate text-xs text-paper/55" title={JSON.stringify(event.detail)}>
                   {summarize(event)}
