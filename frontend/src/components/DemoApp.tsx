@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityPanel } from "@/components/ActivityPanel";
 import { ChatPanel } from "@/components/ChatPanel";
 import { ManagerDashboard } from "@/components/ManagerDashboard";
-import { getJSON, postJSON, streamAgent } from "@/lib/api";
+import { getJSON, IS_LOCAL_API, postJSON, streamAgent } from "@/lib/api";
 import type { AgentEvent, ChatMessage, Dashboard, Unit, WorkOrder } from "@/lib/types";
 
 type View = "prospect" | "resident" | "manager";
@@ -64,6 +64,20 @@ export function DemoApp() {
       .catch(() => setOffline(true));
     refreshDashboard();
   }, [refreshDashboard]);
+
+  // A sleeping free-tier server takes about a minute to wake up. Keep checking until it answers.
+  useEffect(() => {
+    if (!offline) return;
+    const timer = setInterval(() => {
+      getJSON<{ llm: string }>("/health")
+        .then((h) => {
+          setModel(h.llm);
+          refreshDashboard();
+        })
+        .catch(() => {});
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [offline, refreshDashboard]);
 
   function chooseView(next: View) {
     setView(next);
@@ -159,9 +173,16 @@ export function DemoApp() {
       </header>
 
       {offline && (
-        <p className="bg-window px-6 py-2 text-sm text-ink">
-          The backend isn&apos;t reachable. Start it from the backend folder with{" "}
-          <code className="font-semibold">uv run uvicorn app.api.main:app --reload</code>, then reload this page.
+        <p data-testid="offline-banner" className="bg-window px-6 py-2 text-sm text-ink">
+          {IS_LOCAL_API ? (
+            <>
+              The backend isn&apos;t reachable. Start it from the backend folder with{" "}
+              <code className="font-semibold">uv run uvicorn app.api.main:app --reload</code>.
+              This page reconnects on its own.
+            </>
+          ) : (
+            "The demo server is waking up. Free hosting puts it to sleep when nobody is using it, so the first visit takes about a minute. This page reconnects on its own."
+          )}
         </p>
       )}
 

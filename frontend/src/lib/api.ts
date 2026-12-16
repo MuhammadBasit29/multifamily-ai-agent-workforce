@@ -3,6 +3,9 @@ import type { AgentEvent, StreamMessage } from "./types";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
+// True when the frontend talks to a backend on this computer (development and E2E tests).
+export const IS_LOCAL_API = /localhost|127\.0\.0\.1/.test(API_URL);
+
 export async function getJSON<T>(path: string): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, { cache: "no-store" });
   if (!response.ok) throw new Error(`${path} failed: ${response.status}`);

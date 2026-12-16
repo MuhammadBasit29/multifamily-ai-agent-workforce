@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { getJSON } from "@/lib/api";
+import { getJSON, IS_LOCAL_API } from "@/lib/api";
 import type { Unit } from "@/lib/types";
 
 // The same 12 units as the backend seed, so the drawing works even if the API is offline.
@@ -76,7 +76,11 @@ export function Building() {
           </span>
         ))}
         <span className="w-full text-xs text-ink-soft/80">
-          {live ? "Live from the API: these change as the agents work." : "Start the backend to see live unit status."}
+          {live
+            ? "Live from the API: these change as the agents work."
+            : IS_LOCAL_API
+              ? "Start the backend to see live unit status."
+              : "Waking up the demo server. This can take a minute after it has been idle."}
         </span>
       </figcaption>
     </figure>

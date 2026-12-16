@@ -1,0 +1,10 @@
+# Keep the image small and free of secrets: only pyproject.toml, uv.lock and app/ are needed.
+.env
+.env.*
+.venv/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.db
+tests/
+evals/
